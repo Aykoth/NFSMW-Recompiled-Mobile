@@ -806,3 +806,32 @@ REX_HOOK_RAW(sub_8272FD30) {
   }
   __imp__sub_8272FD30(ctx, base);
 }
+
+/*
+ * Movie subtitles with the English voices. The game has the timed subtitles of its movies (SUBTITLES\<movie>),
+ * but sub_822874E0(object, movie, screen) only opens them, with sub_82287558, if the language is not English
+ * or if the movie is one of the tutorials. The byte at +28 of the object says it is a tutorial, which draws
+ * two texts (<hash>_A and <hash>_B) in another way: it is not touched. The word at +4 is the open file.
+ */
+REXCVAR_DEFINE_BOOL(nfsmw_subtitulos, false, "NFSMW", "Subtitulos en todos los videos del juego, tambien en ingles");
+REX_EXTERN(__imp__sub_822874E0);
+REX_EXTERN(__imp__sub_82287558);
+REX_HOOK_RAW(sub_822874E0) {
+  const uint32_t subtitulos = ctx.r3.u32;
+  const uint32_t peli = ctx.r4.u32;
+  const uint32_t pantalla = ctx.r5.u32;
+  __imp__sub_822874E0(ctx, base);
+  if (!REXCVAR_GET(nfsmw_subtitulos)) {
+    return;
+  }
+  const uint8_t* abierto = base + subtitulos + 4;
+  const bool ya = (abierto[0] | abierto[1] | abierto[2] | abierto[3]) != 0;
+  if (!ya && base[subtitulos + 28] == 0) {
+    ctx.r3.u64 = subtitulos;
+    ctx.r4.u64 = peli;
+    ctx.r5.u64 = pantalla;
+    __imp__sub_82287558(ctx, base);
+  }
+  REXLOG_INFO("[subtitulos] '{}': {}", peli ? reinterpret_cast<const char*>(base + peli) : "",
+              (abierto[0] | abierto[1] | abierto[2] | abierto[3]) != 0 ? "si" : "no tiene");
+}

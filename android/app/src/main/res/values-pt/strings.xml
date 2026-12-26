@@ -97,7 +97,7 @@
     <string name="estirar">Esticar para a tela inteira</string>
     <string name="estirar_resumen">Desligado: a imagem 16:9 do Xbox 360, com barras pretas. Ligado: preenche a tela, mas distorce a imagem.</string>
     <string name="panoramico">Tela ampla (protótipo)</string>
-    <string name="panoramico_resumen">Desenha o jogo na proporção da sua tela: a câmera vê mais pelos lados, sem barras nem distorção. São mais pixels para desenhar. Por enquanto o HUD e os menus ficam esticados.</string>
+    <string name="panoramico_resumen">Desenha o jogo na proporção da sua tela: a câmera vê mais pelos lados (ou acima e abaixo, em um tablet), sem barras nem distorção. São mais pixels para desenhar. Por enquanto o HUD e os menus ficam esticados.</string>
     <string name="mostrar_fps">Mostrar FPS</string>
     <string name="mostrar_fps_resumen">Contador no canto: quadros por segundo e milissegundos por quadro.</string>
 
@@ -142,6 +142,8 @@
     <string name="turbo_resumen">Fixa o clock da GPU em vez de deixar o sistema ajustá-lo. Só com Turnip em uma GPU Adreno. Nem sempre ajuda: confira com o contador de FPS.</string>
 
     <!-- Idioma -->
+    <string name="textos_juego">Textos do jogo</string>
+    <string name="textos_juego_resumen">Menus, mensagens e textos dentro do jogo. As vozes continuam em inglês. Vale na próxima vez que o jogo abrir.</string>
     <string name="seccion_idioma">Idioma</string>
     <string name="idioma_auto">Automático (idioma do celular)</string>
 
@@ -233,6 +235,11 @@
     <string name="giro_stick">Analógico esquerdo</string>
     <string name="giro_flechas">Setas</string>
     <string name="giro_inclinar">Inclinando o celular</string>
+    <string name="modo_tactil">Exibição dos controles de toque</string>
+    <string name="modo_tactil_resumen">Automático: somem quando você usa um controle e voltam ao tocar na tela ou ao desconectá-lo. Sempre visíveis: também com controle e nos menus. Sempre ocultos: nunca aparecem, e o toque não faz nada no jogo.</string>
+    <string name="modo_tactil_auto">Automático</string>
+    <string name="modo_tactil_siempre">Sempre visíveis</string>
+    <string name="modo_tactil_nunca">Sempre ocultos</string>
     <string name="menus_tactiles">Menus com o dedo</string>
     <string name="menus_tactiles_resumen">Nos menus e na pausa não há controle: deslize para se mover (numa lista de opções, para os lados muda o valor), toque numa opção para escolhê-la, toque nas setas para mudar o valor e toque nas indicações de baixo, como “Ⓐ Aceitar” ou “Ⓑ Voltar”, para apertá-las. Dois dedos, voltar. O botão CONTROLE de cima traz o controle de volta. Nas cinemáticas, um toque as pula.</string>
     <string name="deslizar_invertido">Deslizar ao contrário nos menus</string>

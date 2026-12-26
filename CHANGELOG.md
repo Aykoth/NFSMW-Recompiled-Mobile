@@ -10,6 +10,22 @@ proyecto vibe-codeado: ver la sección "This fork" del [README](README.md).
 
 ### Añadido
 
+- **Pantallas más altas que 16:9** (motor nativo, probado a 16:10 en una Galaxy Tab S11 Ultra con la
+  edición USA): con «panorámico», el juego llena la pantalla sin barras. HUD, menús, textos y retrovisor
+  conservan su proporción (`nfsmw_interfaz_proporcion`); lo que toca el borde de arriba o el de abajo
+  (fondos, fundidos, vídeos) sigue llegando a él, así que los vídeos salen un 11 % más altos. Los toques
+  en los menús lo tienen en cuenta.
+- **Controles táctiles automáticos, siempre visibles o siempre ocultos** (pestaña Controles).
+- **Textos del juego en otro idioma y subtítulos en los vídeos** con las voces en inglés
+  (`disc_parche_textos`, `nfsmw_subtitulos`). Solo el cargador: no se incluye ninguna traducción. La
+  opción sale en la pestaña Idioma si existe `files/textos/ptbr.nfstx`.
+- **`tools/android/variantes_resplandor.py`**: genera en local, desde el juego de cada uno, los dos
+  shaders que necesita el ajuste del resplandor del cielo. Sin ellos el ajuste no hacía nada y quedaban
+  bordes azules en tejados y árboles.
+- **`-Pnfsmw.trabajos=N`**: tope de compilaciones a la vez en todo el build de Android; y
+  `preparar_nativo.py --sin-parches`, para un árbol que ya los trae aplicados.
+- **Comprobación de la edición USA** al compilar con `-Pnfsmw.edicion=usa`: la ficha tiene que coincidir
+  con el catálogo.
 - **Exportar e importar las partidas** (sección Juego del lanzador): el motor nativo guarda en el
   almacenamiento interno de la app (`files/nativo/usuario`), donde no llegan ni el explorador ni
   el PC. «Exportar» mete en un `.zip`, donde diga el selector de Android, el perfil, las partidas,

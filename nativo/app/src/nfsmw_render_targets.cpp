@@ -117,7 +117,8 @@ REXCVAR_DECLARE(std::string, nfsmw_resolucion_interna);
 REXCVAR_DEFINE_DOUBLE(nfsmw_proporcion_pantalla, 0.0, "Graficos",
                       "Ancho entre alto de la pantalla (2.21 en un movil de 20:9) para dibujar el juego a esa "
                       "proporcion, sin barras ni deformar: la camara ve mas por los lados (Hor+). 0 o 16:9 = como "
-                      "la Xbox 360. Hasta 2.4. Prototipo: el HUD y los menus se estiran")
+                      "la Xbox 360. Hasta 2.4; por debajo de 16:9 (1.6 en una tableta) se ve mas por arriba y por abajo. "
+                      "Prototipo: el HUD y los menus se estiran")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 #if REX_PLATFORM_SWITCH
@@ -154,6 +155,10 @@ constexpr uint32_t kModoSalida1080p = 3;  // su tabla: 0 -> 640x480, 2 -> 1280x7
 // nfsmw_resolucion_interna (1600x720 on a 20:9 phone). The width is a multiple of 32, like the game's pitches.
 constexpr double kProporcionMinima = 16.0 / 9.0 + 0.02;  // below it, 16:9: not worth it
 constexpr double kProporcionMaxima = 2.4;
+// Taller than 16:9 (a 16:10 tablet): the game's own formula keeps the horizontal angle and opens the vertical
+// one, so only the size changes and the camera is left alone (nfsmw_panoramico.cpp).
+constexpr double kProporcionAlta = 16.0 / 9.0 - 0.02;  // above it, 16:9
+constexpr double kProporcionAltaMinima = 4.0 / 3.0;
 struct TamanoGrande {
   uint32_t ancho;        // set width and visible width
   uint32_t alto;         // set height: the visible one rounded up to 32, like its own 720 -> 736
@@ -163,6 +168,18 @@ struct TamanoGrande {
 };
 TamanoGrande CalcularGrande() {
   const double proporcion = REXCVAR_GET(nfsmw_proporcion_pantalla);
+  if (proporcion > 1.0 && proporcion < kProporcionAlta) {
+    const std::string r = REXCVAR_GET(nfsmw_resolucion_interna);
+    const double p = std::max(proporcion, kProporcionAltaMinima);
+    if (r == "1920x1080") {  // 1728x1080 at 16:10
+      const uint32_t ancho = uint32_t(std::lround(1080.0 * p / 32.0)) * 32u;
+      return {ancho, kAlto1080p, kVisible1080p, kModoSalida1080p, true};
+    }
+    // The width of the 16:9 mode and more height: 1280x800 or 1024x640 at 16:10.
+    const uint32_t ancho = r == "1024x576" ? 1024u : 1280u;
+    const uint32_t visible = uint32_t(std::lround(double(ancho) / p / 16.0)) * 16u;
+    return {ancho, (visible + 31u) & ~31u, visible, 0u, true};
+  }
   if (!(proporcion > kProporcionMinima)) {
     return {kAncho1080p, kAlto1080p, kVisible1080p, kModoSalida1080p, false};
   }

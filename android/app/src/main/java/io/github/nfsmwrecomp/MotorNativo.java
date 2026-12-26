@@ -277,6 +277,11 @@ final class MotorNativo {
         Ediciones.Edicion edicion = ajustes.edicion();
         a.add("--user_language=" + edicion.idioma);
         a.add("--user_country=" + edicion.pais);
+        File textos = Ajustes.parchePtbr(ctx);
+        if (Ajustes.TEXTOS_PTBR.equals(ajustes.textosJuego()) && textos.isFile()) {
+            a.add("--disc_parche_textos=" + textos.getAbsolutePath());
+            a.add("--nfsmw_subtitulos=true");
+        }
         String gamertag = ajustes.gamertag();
         if (Ajustes.gamertagValido(gamertag) && !gamertag.isEmpty()) {
             a.add("--user_gamertag=" + gamertag);

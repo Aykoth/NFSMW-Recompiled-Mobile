@@ -25,7 +25,7 @@
 //      [1][1] as with a 16:9 target     the vertical angle grows back by k (it is linear in the
 //                                       proportion: v = atan(1 / |[1][1]|), v * k)
 //      H / k                            the same LOD and culling distances as at 16:9
-//  The rest of the frame (HUD, menus, post-processing) is not touched here: prototype.
+//  The HUD and the menus are only corrected on screens taller than 16:9 (at the end of this file).
 // ===========================================================================
 
 #include <algorithm>
@@ -33,7 +33,10 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <utility>
+#include <vector>
 
+#include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
 
@@ -100,6 +103,10 @@ uint32_t VistaAjuste() { return t_vista_ajuste; }
 // Hor+ on a projection of the game (1 / tan in [0][0], -1 / tan in [1][1]) if the view's target has the
 // panoramic proportion. Returns k (1 = untouched). 'quien' only for the log.
 double Corregir(uint8_t* base, uint32_t vista, uint32_t proyeccion, const char* quien) {
+  // Taller than 16:9: the game already keeps the sides and shows more above and below. Nothing to correct.
+  if (nfsmw::render_targets::FactorPanoramico() <= 1.0) {
+    return 1.0;
+  }
   const uint32_t id = Leer32(base, vista + 4);
   const uint32_t destino = Leer32(base, kTablaPases + kBytesPorPase * id + kOffDestino);
   const uint32_t ancho = destino ? Leer32(base, destino + 16) : 640;
@@ -179,4 +186,69 @@ REX_HOOK_RAW(sub_82456D60) {
     nfsmw::panoramico::Corregir(base, vista, ctx.r4.u32, retorno == 0x82455540 ? "sombras 1" : "sombras 2");
   }
   __imp__sub_82456D60(ctx, base);
+}
+
+/*
+ * The 2D interface (FEng: HUD, menus and texts) on a screen taller than 16:9. The game draws it on a 640x480 canvas
+ * stretched to the whole target, so at 16:10 it came out 11 % taller than on the console. Everything goes through
+ * sub_822D0740(render object): list at +24 of nodes with the polygon at +16, four vertices of 16 bytes already in canvas
+ * coordinates. They are squeezed vertically around the centre while it draws and put back afterwards, because the
+ * game keeps the object and draws it again in the next frame.
+ *
+ * A corner at the top or bottom edge (backgrounds, fades, videos, the menu graffiti) stays where it was: otherwise
+ * there would be bands above and below, or pictures cut in mid-air. Texts and gauges never reach the edge.
+ */
+REXCVAR_DEFINE_BOOL(nfsmw_interfaz_proporcion, true, "NFSMW",
+                    "En pantallas mas altas que 16:9, HUD y menus con su proporcion original");
+namespace {
+constexpr float kBordeInterfaz = 12.0f;  // the graffiti of the menus starts about 8 units below the edge
+bool InterfazProporcionada() {
+  return REXCVAR_GET(nfsmw_interfaz_proporcion) && nfsmw::render_targets::Panoramico() &&
+         nfsmw::render_targets::FactorPanoramico() < 0.999;
+}
+}  // namespace
+REX_EXTERN(__imp__sub_822D0740);
+REX_HOOK_RAW(sub_822D0740) {
+  if (!InterfazProporcionada()) {
+    __imp__sub_822D0740(ctx, base);
+    return;
+  }
+  const double k = nfsmw::render_targets::FactorPanoramico();
+  using nfsmw::panoramico::EscribirFloat;
+  using nfsmw::panoramico::Leer32;
+  using nfsmw::panoramico::LeerFloat;
+  thread_local std::vector<std::pair<uint32_t, float>> guardadas;
+  guardadas.clear();
+  const uint32_t lista = ctx.r3.u32 + 24;
+  uint32_t nodo = Leer32(base, lista);
+  for (uint32_t n = 0; nodo != 0 && nodo != lista && n < 4096; ++n, nodo = Leer32(base, nodo)) {
+    const uint32_t poligono = nodo + 16;
+    for (uint32_t v = 0; v < 4; ++v) {
+      const uint32_t direccion = poligono + 16 * v + 4;
+      const float y = LeerFloat(base, direccion);
+      if (y <= kBordeInterfaz || y >= 480.0f - kBordeInterfaz) {
+        continue;
+      }
+      guardadas.emplace_back(direccion, y);
+      EscribirFloat(base, direccion, float(240.0 + (double(y) - 240.0) * k));
+    }
+  }
+  __imp__sub_822D0740(ctx, base);
+  for (const auto& [direccion, y] : guardadas) {
+    EscribirFloat(base, direccion, y);
+  }
+}
+
+/*
+ * The picture inside the rear-view mirror does not go through FEng: sub_8245CC00 builds its quad from f1 = x, f2 = y,
+ * f3 = width and f4 = height, in fractions of the screen (y upwards). The same squeeze, so it stays in its frame.
+ */
+REX_EXTERN(__imp__sub_8245CC00);
+REX_HOOK_RAW(sub_8245CC00) {
+  if (InterfazProporcionada()) {
+    const double k = nfsmw::render_targets::FactorPanoramico();
+    ctx.f2.f64 = 0.5 + (ctx.f2.f64 - 0.5) * k;
+    ctx.f4.f64 *= k;
+  }
+  __imp__sub_8245CC00(ctx, base);
 }

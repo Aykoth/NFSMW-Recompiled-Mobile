@@ -37,9 +37,11 @@ import java.util.List;
  * El boton OCULTAR/TACTIL se va a los 4 s de aparecer o de usarse, para no
  * estorbar. Tocar donde esta lo vuelve a sacar (ese toque no lo pulsa).
  *
- * Con un mando fisico (conectado o en uso) se oculta entero, tambien el boton.
- * Entonces cualquier toque lo vuelve a sacar, para poder encender los
- * controles tactiles; usar el mando lo esconde otra vez.
+ * CUANDO SE VE (Ajustes.modoTactil). Automatico: con un mando fisico (conectado
+ * o en uso) se oculta entero, tambien el boton; tocar la pantalla lo saca, y
+ * usar el mando lo esconde otra vez (un boton, o mover un stick o un gatillo mas
+ * de MOVIMIENTO_MANDO: la deriva de un stick no cuenta). Siempre: a la vista
+ * tambien con mando y en los menus, con el engranaje y sin OCULTAR. Nunca: nada.
  *
  * EDITOR (EditorTactilActivity, desde la pantalla de inicio, o el engranaje
  * junto a OCULTAR/TACTIL en la partida): la misma vista en modo editor deja
@@ -164,6 +166,17 @@ public final class TouchControllerView extends View {
     private final List<Control> controls = new ArrayList<>();
     private final SparseArray<Control> pointers = new SparseArray<>();
     private final SharedPreferences preferences;
+    // Cuanto se tiene que mover un eje del mando desde donde estaba para contar como usarlo.
+    private static final float MOVIMIENTO_MANDO = .35f;
+    private static final int[] EJES_MANDO = {
+            MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ,
+            MotionEvent.AXIS_RX, MotionEvent.AXIS_RY, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_RTRIGGER,
+            MotionEvent.AXIS_BRAKE, MotionEvent.AXIS_GAS};
+    // Por mando, donde estaba cada eje al empezar a mirar (desde el ultimo toque).
+    private final SparseArray<float[]> ejesReposo = new SparseArray<>();
+    // Ajustes.modoTactil.
+    private final boolean siempreVisible;
+    private final boolean nuncaVisible;
     private boolean controlsVisible;
     // Hay un mando fisico: conectado, o se ha usado en esta partida.
     private boolean mandoFisico;
@@ -376,6 +389,8 @@ public final class TouchControllerView extends View {
     private boolean mandoEnMenus;
     // Donde se ve el juego en la vista: el 16:9 del centro, o toda si se estira.
     private boolean estirar;
+    /** El juego se dibuja a la proporcion de la pantalla (Ajustes.panoramico). */
+    private boolean panoramico;
     private final RectF imagenJuego = new RectF();
     // El dedo que desliza o toca: donde y cuando empezo, en que eje va (EJE_*),
     // lo ya contado en pasos (en ese eje, desde donde empezo) y cuantos van.
@@ -556,6 +571,8 @@ public final class TouchControllerView extends View {
         enPartida = alTerminar == null;
         dientes.setStyle(Paint.Style.STROKE);
         Ajustes ajustes = new Ajustes(context);
+        siempreVisible = Ajustes.TACTIL_SIEMPRE.equals(ajustes.modoTactil());
+        nuncaVisible = Ajustes.TACTIL_NUNCA.equals(ajustes.modoTactil());
         inclinar = ajustes.girarInclinando();
         flechasAlConducir = ajustes.girarConFlechas();
         senoGiroCompleto = (float) Math.sin(Math.toRadians(Ajustes.anguloGiro(ajustes.sensibilidadGiro())));
@@ -611,8 +628,15 @@ public final class TouchControllerView extends View {
         mandoFisico = hayMandoFisico(null);
         if (enPartida) GameActivity.callarVibracion(GameActivity.CALLADA_MANDO, mandoFisico);
         // Con mando, oculto del todo; sin el, como lo dejara el usuario.
-        controlsVisible = !mandoFisico && preferences.getBoolean(PREF_VISIBLE, true);
-        toggleVisible = !mandoFisico;
+        controlsVisible = visiblesAhora();
+        toggleVisible = !nuncaVisible && (siempreVisible || !mandoFisico);
+    }
+
+    /** Si los controles se ven, segun el ajuste, el mando fisico y lo que dejara el usuario. */
+    private boolean visiblesAhora() {
+        if (nuncaVisible) return false;
+        if (siempreVisible) return true;
+        return !mandoFisico && preferences.getBoolean(PREF_VISIBLE, true);
     }
 
     /**
@@ -622,8 +646,29 @@ public final class TouchControllerView extends View {
      */
     public void mandoUsado() {
         if (editando) return;
-        if (mandoFisico && !controlsVisible && !toggleVisible) return;
+        if (mandoFisico && (siempreVisible || !controlsVisible && !toggleVisible)) return;
         entrarModoMando();
+    }
+
+    /**
+     * Sticks, gatillos y cruceta: mandoUsado solo si se han movido de verdad. Se
+     * compara con donde estaba cada eje y no con cero: ni la deriva de un stick ni
+     * un gatillo que en reposo da -1 cuentan.
+     */
+    public void mandoMovido(MotionEvent event) {
+        if (editando || mandoFisico && (siempreVisible || !controlsVisible && !toggleVisible)) return;
+        boolean usado = event.getAxisValue(MotionEvent.AXIS_HAT_X) != 0
+                || event.getAxisValue(MotionEvent.AXIS_HAT_Y) != 0;
+        float[] reposo = ejesReposo.get(event.getDeviceId());
+        if (reposo == null) {
+            reposo = new float[EJES_MANDO.length];
+            for (int i = 0; i < reposo.length; ++i) reposo[i] = event.getAxisValue(EJES_MANDO[i]);
+            ejesReposo.put(event.getDeviceId(), reposo);
+        }
+        for (int i = 0; i < reposo.length && !usado; ++i) {
+            usado = Math.abs(event.getAxisValue(EJES_MANDO[i]) - reposo[i]) > MOVIMIENTO_MANDO;
+        }
+        if (usado) mandoUsado();
     }
 
     private void entrarModoMando() {
@@ -631,6 +676,7 @@ public final class TouchControllerView extends View {
         mandoFisico = true;
         // Con mando fisico vibra el (por SDL), no el movil.
         GameActivity.callarVibracion(GameActivity.CALLADA_MANDO, true);
+        if (siempreVisible) return;
         removeCallbacks(ocultarToggle);
         toggleVisible = false;
         if (controlsVisible) {
@@ -645,13 +691,22 @@ public final class TouchControllerView extends View {
         if (editando) return;
         mandoFisico = false;
         GameActivity.callarVibracion(GameActivity.CALLADA_MANDO, false);
-        controlsVisible = preferences.getBoolean(PREF_VISIBLE, true);
+        controlsVisible = visiblesAhora();
+        rehacer();
+        mostrarToggle();
+    }
+
+    /** Automatico, con mando fisico: se ha tocado la pantalla y vuelven los controles. */
+    private void volverAlTactil() {
+        ejesReposo.clear();
+        controlsVisible = true;
         rehacer();
         mostrarToggle();
     }
 
     /** Saca el boton OCULTAR/TACTIL, y que se vaya a los TOGGLE_MS. */
     private void mostrarToggle() {
+        if (nuncaVisible) return;
         toggleVisible = true;
         removeCallbacks(ocultarToggle);
         postDelayed(ocultarToggle, TOGGLE_MS);
@@ -680,6 +735,10 @@ public final class TouchControllerView extends View {
     }
 
     /** GameActivity: si la imagen del juego llena la vista o es el 16:9 del centro. */
+    public void panoramico(boolean panoramico) {
+        this.panoramico = panoramico;
+    }
+
     public void estirar(boolean estirar) {
         this.estirar = estirar;
         calcularMarco(lastWidth, lastHeight);
@@ -999,7 +1058,7 @@ public final class TouchControllerView extends View {
 
     /** En un menu, con el dedo: sin mando a la vista y la pantalla entera para tocar. */
     private boolean conDedo() {
-        return menusConDedo() && controlsVisible && !mandoEnMenus;
+        return menusConDedo() && controlsVisible && !mandoEnMenus && !siempreVisible;
     }
 
     /** OCULTAR/TACTIL arriba, y la barra del editor en el centro. */
@@ -1083,7 +1142,7 @@ public final class TouchControllerView extends View {
             return;
         }
         if (toggleVisible) {
-            drawToggle(canvas);
+            if (!siempreVisible) drawToggle(canvas);
             drawEngranaje(canvas);
         }
         if (!controlsVisible) return;
@@ -1159,6 +1218,7 @@ public final class TouchControllerView extends View {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (editando) return tocarEditor(event);
+        if (nuncaVisible) return false;
 
         int action = event.getActionMasked();
         int index = event.getActionIndex();
@@ -1174,7 +1234,7 @@ public final class TouchControllerView extends View {
                 return true;
             }
             boolean enToggle = toggle.contains(x, y) || engranaje.contains(x, y);
-            if (toggleVisible && toggle.contains(x, y)) {
+            if (!siempreVisible && toggleVisible && toggle.contains(x, y)) {
                 if (controlsVisible && menusConDedo()) {
                     cambiarMandoEnMenus();
                 } else {
@@ -1182,10 +1242,17 @@ public final class TouchControllerView extends View {
                 }
                 return true;
             }
-            // Oculto: tocar donde esta lo saca, sin pulsarlo. Con mando fisico
-            // y sin controles no hay nada mas que tocar, asi que vale cualquier
-            // sitio (y mientras se siga tocando, no se va).
-            if (enToggle || (mandoFisico && !controlsVisible)) {
+            // Con mando fisico y sin controles, tocar en cualquier sitio los saca,
+            // sin pulsar el que caiga debajo (no se veia). En los menus con el dedo
+            // no hay nada que ver: ese toque ya cuenta. El panel tactil de un mando
+            // llega como raton y no es tocar la pantalla.
+            if (mandoFisico && !controlsVisible) {
+                if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) return false;
+                volverAlTactil();
+                return conDedo() ? tocarMenu(event) : true;
+            }
+            // Oculto: tocar donde esta lo saca, sin pulsarlo.
+            if (enToggle) {
                 mostrarToggle();
                 return true;
             }
@@ -1369,8 +1436,7 @@ public final class TouchControllerView extends View {
      */
     private int gatilloBajo(float x, float y) {
         if (!imagenJuego.contains(x, y)) return 0;
-        int r = TouchControllerBridge.tryMenuTocar((x - imagenJuego.left) / imagenJuego.width(),
-                (y - imagenJuego.top) / imagenJuego.height());
+        int r = TouchControllerBridge.tryMenuTocar((x - imagenJuego.left) / imagenJuego.width(), alturaMenu(y));
         if (r < 0 || (r & TouchControllerBridge.MENU_TIPO) != TouchControllerBridge.MENU_INDICACION) return 0;
         int mascara = 1 << (r & 0xFF);
         return mascara == PULSO_LT || mascara == PULSO_RT ? mascara : 0;
@@ -1476,12 +1542,22 @@ public final class TouchControllerView extends View {
                                 : (positivo ? DPAD_DOWN : DPAD_UP), TRAS_NADA);
     }
 
+    /**
+     * La altura de un toque en el menu, de 0 a 1. En una pantalla mas alta que 16:9 el motor encoge
+     * el menu hacia el centro para que no salga estirado (nfsmw_interfaz_proporcion): aqui se deshace.
+     */
+    private float alturaMenu(float y) {
+        float v = (y - imagenJuego.top) / imagenJuego.height();
+        float k = imagenJuego.width() * 9 / (imagenJuego.height() * 16);
+        return panoramico && k < .999f ? .5f + (v - .5f) / k : v;
+    }
+
     /** Un toque: lo que diga el juego que hay debajo (TouchControllerBridge.menuTocar). */
     private void tocarEn(float x, float y) {
         // En las bandas negras, a los lados del 16:9, no hay juego.
         if (!imagenJuego.contains(x, y)) return;
         float u = (x - imagenJuego.left) / imagenJuego.width();
-        float v = (y - imagenJuego.top) / imagenJuego.height();
+        float v = alturaMenu(y);
         int r = TouchControllerBridge.tryMenuTocar(u, v);
         int tipo = r < 0 ? r : r & TouchControllerBridge.MENU_TIPO;
         if (tipo == TouchControllerBridge.MENU_INDICACION) {

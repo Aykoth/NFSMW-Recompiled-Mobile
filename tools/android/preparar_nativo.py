@@ -621,6 +621,9 @@ def main():
     ap.add_argument("--iso", help="tu ISO del juego: se extraen default.xex y NFS/")
     ap.add_argument("--juego", help="o una carpeta con el juego ya extraido")
     ap.add_argument("--rexglue", help="un rexglue ya compilado DESDE EL SDK DE ESE ARBOL")
+    ap.add_argument("--sin-parches", action="store_true",
+                    help="no pasar los parches: los de nativo/ ya vienen aplicados, y los anclajes de algunos "
+                         "ya no coinciden desde el port a iOS")
     args = ap.parse_args()
     arbol = pathlib.Path(args.arbol).resolve()
 
@@ -628,7 +631,10 @@ def main():
     terceros(arbol, pathlib.Path(args.sdk).resolve())
     adrenotools(arbol, pathlib.Path(args.sdk).resolve())
     spirv_cross(arbol)
-    parches(arbol)
+    if args.sin_parches:
+        print("[ok] parches: no se pasan (--sin-parches)")
+    else:
+        parches(arbol)
     carpeta_juego, ficha = juego(arbol, args.iso, args.juego)
     referencia = es_referencia(ficha)
     print(f"== Edicion del juego: {ficha['nombre']} ({ficha['id']})")

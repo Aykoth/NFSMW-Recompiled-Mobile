@@ -97,7 +97,7 @@
     <string name="estirar">Estirar a pantalla completa</string>
     <string name="estirar_resumen">Apagado: la imagen 16:9 de la Xbox 360, con barras negras. Encendido: llena la pantalla, pero deforma la imagen.</string>
     <string name="panoramico">Pantalla ancha (prototipo)</string>
-    <string name="panoramico_resumen">Dibuja el juego a la proporción de tu pantalla: la cámara ve más por los lados, sin barras ni deformar. Son más píxeles que dibujar. De momento el HUD y los menús se estiran.</string>
+    <string name="panoramico_resumen">Dibuja el juego a la proporción de tu pantalla: la cámara ve más por los lados (o por arriba y por abajo en una tableta), sin barras ni deformar. Son más píxeles que dibujar. De momento el HUD y los menús se estiran.</string>
     <string name="mostrar_fps">Mostrar fps</string>
     <string name="mostrar_fps_resumen">Contador en la esquina: fotogramas por segundo y milisegundos por fotograma.</string>
 
@@ -142,6 +142,8 @@
     <string name="turbo_resumen">Fija el reloj de la GPU en vez de dejar que el sistema lo ajuste. Solo con Turnip en una GPU Adreno. No siempre ayuda: compruébalo con el contador de fps.</string>
 
     <!-- Idioma -->
+    <string name="textos_juego">Textos del juego</string>
+    <string name="textos_juego_resumen">Menús, mensajes y textos dentro del juego. Las voces siguen en inglés. Se aplica la próxima vez que se abra el juego.</string>
     <string name="seccion_idioma">Idioma</string>
     <string name="idioma_auto">Automático (idioma del teléfono)</string>
 
@@ -233,6 +235,11 @@
     <string name="giro_stick">Stick izquierdo</string>
     <string name="giro_flechas">Flechas</string>
     <string name="giro_inclinar">Inclinando el móvil</string>
+    <string name="modo_tactil">Cuándo se ven los controles táctiles</string>
+    <string name="modo_tactil_resumen">Automático: se esconden al usar un mando y vuelven al tocar la pantalla o al desconectarlo. Siempre visibles: también con mando y en los menús. Siempre ocultos: no se ven nunca y tocar no hace nada en el juego.</string>
+    <string name="modo_tactil_auto">Automático</string>
+    <string name="modo_tactil_siempre">Siempre visibles</string>
+    <string name="modo_tactil_nunca">Siempre ocultos</string>
     <string name="menus_tactiles">Menús con el dedo</string>
     <string name="menus_tactiles_resumen">En los menús y en la pausa no hay mando: desliza para moverte (en una lista de opciones, a los lados cambia el valor), toca una opción para elegirla, toca las flechas para cambiar su valor y toca las indicaciones de abajo, como «Ⓐ Aceptar» o «Ⓑ Atrás», para pulsarlas. Dos dedos, atrás. El botón MANDO de arriba vuelve a sacar el mando. En las cinemáticas, un toque las salta.</string>
     <string name="deslizar_invertido">Deslizar al revés en los menús</string>

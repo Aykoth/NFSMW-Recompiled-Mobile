@@ -409,8 +409,10 @@ class DestinosGles final : public DestinosNativos, public ContextoDestinosGles {
     ResueltaGles& resuelta = it->second;
     const uint32_t w = std::min(ancho ? ancho : resuelta.imagen.ancho, resuelta.imagen.ancho);
     const uint32_t h = std::min(alto ? alto : resuelta.imagen.alto, resuelta.imagen.alto);
-    // The display proportion: 16:9, or the front buffer's own when it is wider (nfsmw_proporcion_pantalla).
-    const bool mas_ancha = uint64_t(w) * 9 > uint64_t(h) * 16 + h;
+    // The display proportion: 16:9, or the front buffer's own when it is wider or, at 1024 or more,
+    // taller (nfsmw_proporcion_pantalla).
+    const bool mas_ancha = uint64_t(w) * 9 > uint64_t(h) * 16 + h ||
+                           (w >= 1024 && uint64_t(w) * 9 + h < uint64_t(h) * 16);
     bool pintado = false;
     presentador->RefreshGuestOutput(w, h, mas_ancha ? w : 1280, mas_ancha ? h : 720,
                                     [&](rex::ui::Presenter::GuestOutputRefreshContext& base_contexto) {

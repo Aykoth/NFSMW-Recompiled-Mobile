@@ -25,6 +25,25 @@ Xenos GPU path. See [docs/android.md](docs/android.md), [ios/README.md](ios/READ
 Everything it changes in the ReXGlue SDK is in [sdk/](sdk/): one diff to read, generated
 from the patch scripts in `tools/`.
 
+### Changes in this copy (Aykoth)
+
+On top of [Zwyft/NFSMW-Recompiled-Mobile](https://github.com/Zwyft/NFSMW-Recompiled-Mobile), for the
+native engine on Android tablets. Made for the USA edition on a Galaxy Tab S11 Ultra (16:10, Mali GPU):
+
+- **Full screen on displays taller than 16:9**, without black bars, with the HUD, the menus and the
+  rear-view mirror in their original proportion. Videos fill the screen, so at 16:10 they are 11 % taller.
+- **Touch controls**: automatic, always visible or always hidden (Controls tab).
+- **Game texts in another language and subtitles in the videos**, keeping the English voices. This is
+  only the loader: **no translation is included**. The file format is described in
+  `nativo/sdk/src/filesystem/devices/disc_image_file.cpp`.
+- **Blue edges around bright skies**: `tools/android/variantes_resplandor.py` generates the two shaders
+  that the sky glow setting needs, from your own copy of the game.
+- **USA edition checks** and a limit of parallel compilations (`-Pnfsmw.trabajos=2`) in the Android build.
+
+Tested on that one tablet, with the USA edition, in menus, videos and short races. The changes in
+`nativo/app/src` for the PAL edition are the equivalent ones, but they have not been compiled or tested.
+There is no APK to download, here or in the original projects: you build it with your own copy of the game.
+
 > **This is a vibe-coded project.** The Android and iOS ports and the changes in this fork were
 > written with an AI coding assistant (Claude Code), directed, tested on real hardware and
 > accepted by a human. The documentation records what was measured and what was not; trust

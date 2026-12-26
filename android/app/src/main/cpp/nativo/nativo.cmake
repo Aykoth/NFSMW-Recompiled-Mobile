@@ -34,6 +34,15 @@ if(NOT EXISTS "${NFSMW_NATIVO}/${NFSMW_NATIVO_APP}/generated/default/sources.cma
         "Lanza antes:  python tools/android/preparar_nativo.py")
 endif()
 
+# Limite total de compilaciones a la vez (gradlew -Pnfsmw.trabajos=2). Con el, todo
+# va por un mismo grupo de Ninja, tambien el codigo generado, y se enlaza de uno en uno.
+set(NFSMW_TRABAJOS "" CACHE STRING "Compilaciones a la vez en total; vacio, sin limite")
+if(NFSMW_TRABAJOS)
+    set_property(GLOBAL APPEND PROPERTY JOB_POOLS nfsmw_compilar=${NFSMW_TRABAJOS} nfsmw_enlazar=1)
+    set(CMAKE_JOB_POOL_COMPILE nfsmw_compilar)
+    set(CMAKE_JOB_POOL_LINK nfsmw_enlazar)
+endif()
+
 set(REXSDK_DIR "${NFSMW_NATIVO}/sdk" CACHE PATH "SDK del motor nativo" FORCE)
 set(REXGLUE_USE_VULKAN ON CACHE BOOL "" FORCE)
 set(REXGLUE_USE_D3D12 OFF CACHE BOOL "" FORCE)
@@ -104,7 +113,7 @@ endforeach()
 # Los ficheros generados son enormes: de pocos en pocos, que con 16 GB de RAM
 # y uno por nucleo el equipo se queda sin memoria.
 set_property(GLOBAL APPEND PROPERTY JOB_POOLS recomp=${NFSMW_JOBS_RECOMP})
-if(TARGET nfsmw_recomp)
+if(TARGET nfsmw_recomp AND NOT NFSMW_TRABAJOS)
     set_target_properties(nfsmw_recomp PROPERTIES JOB_POOL_COMPILE recomp)
 endif()
 

@@ -45,8 +45,23 @@ val conJuego = if (esNativo) File(appNativa, "generated/default/sources.cmake").
 // Para que edicion del juego es ese codigo. Lo apunta generar_codigo.py (o
 // preparar_nativo.py); sin el fichero, es codigo generado antes de que hubiera
 // ediciones: PAL Espana.
-val edicion: Map<*, *> = (if (esNativo) File(outNativo, "edicion.json") else File(generado, "edicion.json")).let {
+val edicionArchivo = if (esNativo) File(outNativo, "edicion.json") else File(generado, "edicion.json")
+val usaSolo = esNativo && edicionNativa == "usa"
+require(!usaSolo || edicionArchivo.isFile) {
+    "Falta la ficha obligatoria de USA: ${edicionArchivo.absolutePath}"
+}
+val edicion: Map<*, *> = edicionArchivo.let {
     if (it.isFile) groovy.json.JsonSlurper().parse(it) as Map<*, *> else emptyMap<String, Any>()
+}
+
+if (usaSolo) {
+    val catalogo = groovy.json.JsonSlurper().parse(File(repo, "tools/ediciones/ediciones.json")) as Map<*, *>
+    val usa = (catalogo["ediciones"] as Map<*, *>)["usa"] as Map<*, *>
+    require(edicion["id"] == "usa" && edicion["nombre"] == usa["nombre"] &&
+        edicion["sha256"] in (usa["sha256"] as List<*>) &&
+        edicion["idioma"] == usa["idioma"] && edicion["pais"] == usa["pais"]) {
+        "La ficha de USA no coincide con el SHA-256, idioma o pais del catalogo: ${edicionArchivo.absolutePath}"
+    }
 }
 
 // Varias ediciones en un APK (motor nativo): la de arriba es la principal, la que
@@ -57,6 +72,7 @@ val edicion: Map<*, *> = (if (esNativo) File(outNativo, "edicion.json") else Fil
 // (por debajo, gradlew assembleRelease -Pnfsmw.motor=nativo -Pnfsmw.ediciones=<carpeta>).
 // Todas comparten el SDK, SDL y los hooks de Turnip: no dependen de la edicion.
 val carpetaEdiciones: File? = (findProperty("nfsmw.ediciones") as String?)?.let { file(it) }
+require(!usaSolo || carpetaEdiciones == null) { "La configuracion USA no admite APK multiedicion" }
 require(carpetaEdiciones == null || esNativo) { "nfsmw.ediciones solo va con -Pnfsmw.motor=nativo" }
 @Suppress("UNCHECKED_CAST")
 val otrasEdiciones: List<Map<*, *>> = carpetaEdiciones?.let {
@@ -142,6 +158,10 @@ android {
                 }
                 if (esNativo) {
                     arguments += listOf("-DNFSMW_MOTOR=nativo", "-DNFSMW_NATIVO=${nativo.absolutePath}")
+                    // gradlew -Pnfsmw.trabajos=2: tope de compilaciones a la vez.
+                    (findProperty("nfsmw.trabajos") as String?)?.let {
+                        arguments += listOf("-DNFSMW_TRABAJOS=$it", "-DNFSMW_JOBS_RECOMP=$it")
+                    }
                     // Igual que NFSMW_GEN_DIR: solo con otra edicion, para no
                     // cambiar la carpeta de compilacion de la PAL.
                     if (edicionNativa != "pal_es") {

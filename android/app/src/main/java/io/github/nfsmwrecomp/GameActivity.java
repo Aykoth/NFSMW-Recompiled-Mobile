@@ -159,26 +159,28 @@ public class GameActivity extends SDLActivity {
         touchController = new TouchControllerView(this);
         // Los toques en los menus van a la imagen del juego, que sin estirar es el
         // 16:9 del centro (ajustarSuperficie).
+        touchController.panoramico(panoramico);
         touchController.estirar(intent.getBooleanExtra(EXTRA_ESTIRAR, false)
                 || intent.getBooleanExtra(EXTRA_PANORAMICO, false));
         mLayout.addView(touchController, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    /** Un boton de mando fisico esconde los controles tactiles. */
+    /** Un boton de mando fisico, al pisarlo, esconde los controles tactiles. */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (touchController != null && TouchControllerView.esFuenteDeMando(event.getSource())) {
+        if (touchController != null && event.getAction() == KeyEvent.ACTION_DOWN
+                && TouchControllerView.esFuenteDeMando(event.getSource())) {
             touchController.mandoUsado();
         }
         return super.dispatchKeyEvent(event);
     }
 
-    /** Y tambien los sticks y gatillos, que llegan como movimiento. */
+    /** Y tambien los sticks y gatillos, si se mueven de verdad (no la deriva). */
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (touchController != null && TouchControllerView.esFuenteDeMando(event.getSource())) {
-            touchController.mandoUsado();
+            touchController.mandoMovido(event);
         }
         return super.dispatchGenericMotionEvent(event);
     }

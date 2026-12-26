@@ -38,6 +38,31 @@ final class Ajustes {
                 android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, 0x401000);
     }
 
+    /**
+     * Textos del juego en portugues de Brasil, con las voces originales. El parche es
+     * privado y no va en el APK: files/textos/ptbr.nfstx de la carpeta externa de la app
+     * (disc_parche_textos en disc_image_file.cpp). Sin el fichero, en ingles.
+     */
+    static final String TEXTOS_ORIGINAL = "original";
+    static final String TEXTOS_PTBR = "ptbr";
+    static File parchePtbr(Context ctx) { return new File(ctx.getExternalFilesDir("textos"), "ptbr.nfstx"); }
+    String textosJuego() { return p.getString("textos_juego", TEXTOS_ORIGINAL); }
+    void textosJuego(String v) { p.edit().putString("textos_juego", v).apply(); }
+
+    /**
+     * Mando tactil: cuando se ve. Automatico: se esconde al usar un mando fisico y
+     * vuelve al tocar la pantalla o al desconectarlo. Siempre: tambien con mando y
+     * en los menus. Nunca: no se ve ni hace nada.
+     */
+    static final String TACTIL_AUTO = "auto";
+    static final String TACTIL_SIEMPRE = "siempre";
+    static final String TACTIL_NUNCA = "nunca";
+    String modoTactil() {
+        String m = p.getString("modo_tactil", TACTIL_AUTO);
+        return TACTIL_SIEMPRE.equals(m) || TACTIL_NUNCA.equals(m) ? m : TACTIL_AUTO;
+    }
+    void modoTactil(String v) { p.edit().putString("modo_tactil", v).apply(); }
+
     /** Mando tactil: el movil vibra cuando el juego hace vibrar el mando. */
     boolean vibracion() { return p.getBoolean("vibracion", true); }
     void vibracion(boolean v) { p.edit().putBoolean("vibracion", v).apply(); }

@@ -401,7 +401,7 @@ public class SetupActivity extends AppCompatActivity {
         paneles[S_MULTIJUGADOR] = panel(tarjetaPerfil(),
                 MotorNativo.ACTIVO ? tarjetaServidorLan() : null);
         paneles[S_CONTROLES] = panel(tarjetaControles());
-        paneles[S_IDIOMA] = panel(tarjetaIdioma());
+        paneles[S_IDIOMA] = panel(tarjetaIdioma(), tarjetaTextos());
         paneles[S_OTRAS] = panel(soloNativo(tarjetaSonido()), tarjetaRendimiento());
         paneles[S_AVANZADO] = panel(tarjetaAvanzado());
         for (View p : paneles) {
@@ -1067,6 +1067,11 @@ public class SetupActivity extends AppCompatActivity {
             resumen(R.string.editar_tactil_resumen),
             espacio(8),
             editarTactil,
+            selector(R.string.modo_tactil, R.string.modo_tactil_resumen,
+                    Arrays.asList(getString(R.string.modo_tactil_auto), getString(R.string.modo_tactil_siempre),
+                            getString(R.string.modo_tactil_nunca)),
+                    Arrays.asList(Ajustes.TACTIL_AUTO, Ajustes.TACTIL_SIEMPRE, Ajustes.TACTIL_NUNCA),
+                    ajustes.modoTactil(), true, ajustes::modoTactil),
             soloNativo(filaVibracion),
             soloNativo(interruptor(R.string.menus_tactiles, R.string.menus_tactiles_resumen,
                     ajustes.menusTactiles(), ajustes::menusTactiles)),
@@ -1112,6 +1117,18 @@ public class SetupActivity extends AppCompatActivity {
                             recreate();
                         }
                     })
+        );
+    }
+
+    /** Los textos del juego: solo si esta el parche privado (Ajustes.parchePtbr). */
+    private View tarjetaTextos() {
+        if (!MotorNativo.ACTIVO || !Ajustes.parchePtbr(this).isFile()) return null;
+        return tarjeta(
+            seccion(R.string.textos_juego),
+            selector(0, R.string.textos_juego_resumen,
+                    Arrays.asList("English", "Português (Brasil)"),
+                    Arrays.asList(Ajustes.TEXTOS_ORIGINAL, Ajustes.TEXTOS_PTBR),
+                    ajustes.textosJuego(), false, ajustes::textosJuego)
         );
     }
 
